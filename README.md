@@ -1,5 +1,9 @@
 # AI / Machine Learning Helper for Changedetection.io
 
+
+# NOTE: [Not to be confused with the built-in 'Bring Your Own Key' support for Ai/LLM that already exists in changedetection.io](https://changedetection.io/tutorial/ai-summary-and-change-detection-bring-your-own-key)
+
+
 <img src="docs/AI-MachineLearning-scraper.jpg" alt="Ai Machine Learning scraper for changedetection.io product prices" title="Ai Machine Learning scraper for changedetection.io product prices" />
 
 Licence: Used under the same dual-licencing as changedetection ( [Apache2.0](COMMERCIAL_LICENCE.md), [Commercial](COMMERCIAL_LICENCE.md) )

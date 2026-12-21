@@ -1,5 +1,6 @@
 """What the models are given. Everything is relative to the other candidates of the same page: a price is the
 number that stands out on its page, whatever the absolute sizes of that site are."""
+import math
 import re
 from collections import Counter
 
@@ -110,3 +111,22 @@ def page_features(candidates, rows, scores):
         len({c.get('text') for c in in_biggest}), sum(c.get('top', 0) <= best_top for c in in_biggest),
         sum(r[name['price_shape']] for r in rows), len({candidates[i].get('text') for i in with_currency}),
     ]
+
+
+def how_far_ahead(scores):
+    """0 to 1: how far the best candidate of a page is ahead of the others, 1.0 when it is the only one that counts"""
+    top = max(scores)
+    return 1.0 / sum(math.exp(min(score - top, 0.0)) for score in scores)
+
+
+def confidence_at(score, curve):
+    """The share of first picks that were right at this score, on sites the models had not seen: curve is
+    [[score, share], ...] going up, as train.py measured it"""
+    if not curve:
+        return score
+    if score <= curve[0][0]:
+        return curve[0][1]
+    for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
+        if score <= x1:
+            return y0 + (y1 - y0) * (score - x0) / (x1 - x0) if x1 > x0 else y1
+    return curve[-1][1]

@@ -4,14 +4,13 @@ price_element.txt   which candidate of a page is the price (a ranking over the c
 listing_page.txt    is this a page of one product at all, or a page full of prices
 """
 import json
-import math
 import os
 
 import lightgbm as lgb
 import numpy as np
 from price_parser import Price
 
-from app.features import element_features, page_features
+from app.features import confidence_at, element_features, how_far_ahead, page_features
 from app.helpers import get_filtered_elements
 
 MODEL_DIR = os.getenv('MODEL_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models')
@@ -22,26 +21,27 @@ _listing_page = lgb.Booster(model_file=os.path.join(MODEL_DIR, 'listing_page.txt
 with open(os.path.join(MODEL_DIR, 'info.json')) as f:
     INFO = json.load(f)
 LISTING_THRESHOLD = float(os.getenv('LISTING_THRESHOLD') or INFO['listing_threshold'])
+# Below this score the first pick is often not the price, see 'on_unseen_sites' in info.json
+LOW_CONFIDENCE_BELOW = float(os.getenv('LOW_CONFIDENCE_BELOW') or INFO.get('low_confidence_below') or 0.0)
 
 
 def find_price_element(size_pos, browser_width=None):
-    """{'xpath', 'text', 'clean_price', 'currency', 'score', 'idx', 'isListingPage', 'listingScore', 'candidates'}
+    """{'xpath', 'text', 'clean_price', 'currency', 'score', 'confidence', 'lowConfidence', 'idx', 'isListingPage', 'listingScore',
+    'candidates'}
 
     xpath, text and idx are None when there is no answer: nothing on the page could be a price, or it is a listing page.
     idx is the place of the element in size_pos. text is the price as the page shows it, also when the page builds it
     out of several elements, so prefer it to reading the text at the xpath."""
     candidates = get_filtered_elements(size_pos)
-    answer = {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'idx': None, 'isListingPage': False, 'listingScore': 0.0,
-              'candidates': len(candidates)}
+    answer = {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'confidence': 0.0, 'lowConfidence': False, 'idx': None,
+              'isListingPage': False, 'listingScore': 0.0, 'candidates': len(candidates)}
     if not candidates:
         return answer
 
     rows = element_features(candidates, browser_width)
     scores = _price_element.predict(np.array(rows, dtype=float), num_threads=1).tolist()
     best = max(range(len(scores)), key=scores.__getitem__)
-    # How far the best is ahead of the rest of its page, 1.0 when it is the only one that counts
-    top = scores[best]
-    answer['score'] = round(1.0 / sum(math.exp(min(s - top, 0.0)) for s in scores), 4)
+    answer['score'] = round(how_far_ahead(scores), 4)
 
     listing = float(_listing_page.predict(np.array([page_features(candidates, rows, scores)], dtype=float), num_threads=1)[0])
     answer['listingScore'] = round(listing, 4)
@@ -51,6 +51,8 @@ def find_price_element(size_pos, browser_width=None):
 
     element = candidates[best]
     answer.update({'xpath': element.get('xpath'), 'text': element.get('text'), 'idx': element['original_idx']})
+    answer['confidence'] = round(confidence_at(answer['score'], INFO.get('confidence_curve')), 3)
+    answer['lowConfidence'] = answer['score'] < LOW_CONFIDENCE_BELOW
     answer.update(clean_price(element.get('text')))
     return answer
 

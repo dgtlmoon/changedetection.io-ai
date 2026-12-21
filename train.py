@@ -22,7 +22,7 @@ import numpy as np
 from price_parser import Price
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from app.features import ELEMENT_FEATURES, PAGE_FEATURES, element_features, page_features  # noqa: E402
+from app.features import ELEMENT_FEATURES, PAGE_FEATURES, element_features, how_far_ahead, page_features  # noqa: E402
 from app.helpers import get_filtered_elements  # noqa: E402
 
 RANKER = dict(objective='lambdarank', n_estimators=200, learning_rate=0.05, num_leaves=15, min_child_samples=10, colsample_bytree=0.8, verbose=-1)
@@ -31,6 +31,8 @@ PAGES = dict(n_estimators=150, learning_rate=0.05, num_leaves=7, min_child_sampl
 MAX_PRODUCT_PAGES_LOST = 0.02
 # A page without one product is an example of a listing page when it shows at least this many prices
 MIN_PRICES_ON_A_LISTING = 3
+# The first pick of this share of the product pages, the ones it is least sure of, is called low confidence
+LOW_CONFIDENCE_SHARE = 0.10
 
 
 def amount(text):
@@ -99,10 +101,11 @@ def evaluate(pages):
         page_model = fit_page_model(ranker, train)
         listing = page_model.predict_proba(page_rows(ranker, test))[:, 1]
         for p, chance in zip(test, listing):
-            best = int(np.argmax(ranker.predict(p['X'])))
+            scores = ranker.predict(p['X'])
+            best = int(np.argmax(scores))
             biggest = int(np.argmax(p['X'][:, 0] * 1000 - p['X'][:, 4] / 10))
             results.append({'product': p['product'], 'customer': p['customer'], 'right': bool(p['y'][best]), 'right_biggest_font': bool(p['y'][biggest]),
-                            'listing_chance': float(chance)})
+                            'listing_chance': float(chance), 'score': how_far_ahead(scores.tolist())})
     return results
 
 
@@ -112,6 +115,32 @@ def threshold_for(results):
     if not chances:
         return 0.5
     return float(max(0.5, chances[min(len(chances) - 1, int(len(chances) * (1 - MAX_PRODUCT_PAGES_LOST)))] + 1e-6))
+
+
+def confidence_curve(results, bins=12):
+    """[[score, share of first picks that were right], ...], going up: what a score is worth"""
+    rows = sorted((r['score'], r['right']) for r in results if r['product'])
+    if not rows:
+        return []
+    size = max(1, len(rows) // bins)
+    groups = [rows[i:i + size] for i in range(0, len(rows), size)]
+    if len(groups) > 1 and len(groups[-1]) < size / 2:
+        groups[-2] += groups.pop()
+    blocks = [[sum(s for s, _ in g) / len(g), sum(r for _, r in g), len(g)] for g in groups]
+    # A higher score is never worth less: neighbours that say otherwise are taken together
+    merged = []
+    for score, right, n in blocks:
+        merged.append([score * n, right, n])
+        while len(merged) > 1 and merged[-2][1] / merged[-2][2] > merged[-1][1] / merged[-1][2]:
+            a = merged.pop()
+            merged[-1] = [merged[-1][0] + a[0], merged[-1][1] + a[1], merged[-1][2] + a[2]]
+    # Never "certain": a share of 1.0 is what a few hundred pages happened to show
+    return [[round(s / n, 4), min(0.99, round(right / n, 4))] for s, right, n in merged]
+
+
+def low_confidence_below(results):
+    scores = sorted(r['score'] for r in results if r['product'])
+    return round(float(scores[int(len(scores) * LOW_CONFIDENCE_SHARE)]), 4) if scores else 0.0
 
 
 def report(results, threshold):
@@ -143,11 +172,20 @@ def main():
     args = parser.parse_args()
 
     pages, skipped = load(args.pages)
-    products = sum(p['product'] for p in pages)
-    print(f"{len(pages)} pages ({products} of one product, {len(pages) - products} without), {len({p['site'] for p in pages})} sites, {skipped} left out")
+    n_products = sum(p['product'] for p in pages)
+    print(f"{len(pages)} pages ({n_products} of one product, {len(pages) - n_products} without), {len({p['site'] for p in pages})} sites, {skipped} left out")
     results = evaluate(pages)
     threshold = threshold_for(results)
     summary = report(results, threshold)
+    low_below = low_confidence_below(results)
+    products = [r for r in results if r['product']]
+    sure = [r for r in products if r['score'] >= low_below]
+    unsure = [r for r in products if r['score'] < low_below]
+    summary['confidence'] = {
+        'low confidence is a score below': low_below,
+        'right price, not low confidence': f"{100 * sum(r['right'] for r in sure) / max(1, len(sure)):5.1f}% ({sum(r['right'] for r in sure)}/{len(sure)})",
+        'right price, low confidence': f"{100 * sum(r['right'] for r in unsure) / max(1, len(unsure)):5.1f}% ({sum(r['right'] for r in unsure)}/{len(unsure)})",
+    }
     print(json.dumps(summary, indent=2))
     if args.test_only:
         return
@@ -159,7 +197,8 @@ def main():
     page_model.booster_.save_model(os.path.join(args.out, 'listing_page.txt'))
     with open(os.path.join(args.out, 'info.json'), 'w') as f:
         json.dump({'element_features': ELEMENT_FEATURES, 'page_features': PAGE_FEATURES, 'listing_threshold': threshold,
-                   'trained_on': {'pages': len(pages), 'product_pages': int(products), 'sites': len({p['site'] for p in pages})},
+                   'low_confidence_below': low_below, 'confidence_curve': confidence_curve(results),
+                   'trained_on': {'pages': len(pages), 'product_pages': int(n_products), 'sites': len({p['site'] for p in pages})},
                    'on_unseen_sites': summary}, f, indent=2)
     print('written to', args.out)
 

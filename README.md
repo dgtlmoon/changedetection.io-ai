@@ -32,6 +32,7 @@ what was answered.
 |---|---|
 | `WORKERS` | Processes that answer, default 1. One answers hundreds of pages a second on one core, raise it to use more cores. Each has its own copy of the models and its own dashboard numbers. |
 | `LISTING_THRESHOLD` | From which `listingScore` a page is called a listing page. Default: what training chose, see `models/info.json`. Higher: fewer product pages are refused, more listing pages get a price. |
+| `LOW_CONFIDENCE_BELOW` | Below which `score` an answer is marked `lowConfidence`. Default: what training chose, the least sure tenth of the product pages. |
 | `MODEL_DIR` | Where the models are, default `models/` |
 
 ## Ask it
@@ -50,6 +51,8 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
   "clean_price": 1649.0,
   "currency": "$",
   "score": 0.93,
+  "confidence": 0.977,
+  "lowConfidence": false,
   "idx": 273,
   "isListingPage": false,
   "listingScore": 0.002,
@@ -63,6 +66,8 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 | `text` | The price as the page shows it. Use this and not the text at the xpath: for a price that the page builds out of several elements (`$` `39` `99`) it is already put together, `$39.99` |
 | `clean_price`, `currency` | The same as a number, read by the function the restock processor of changedetection.io uses |
 | `score` | 0 to 1, how far this element is ahead of the other candidates of the page |
+| `confidence` | 0 to 1, how often the first pick was the price at this score, measured on sites the models had not seen |
+| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`: there is an answer, but about one in four of these is not the price. Check it another way, or do not use it |
 | `idx` | Its place in `size_pos` |
 | `isListingPage` | The page shows many products. There is no price then: `xpath`, `text` and `idx` are `null` |
 | `listingScore` | 0 to 1, what `isListingPage` is decided on |
@@ -93,6 +98,11 @@ pages of a fifth of the sites out).
 The last two pull against each other and `LISTING_THRESHOLD` moves both. The default refuses few product pages:
 a refused product page gets no price at all, a listing page that is not refused gets the most price-like of its
 prices. With 5% of the product pages lost 83% of the listing pages are caught, with 10% lost 99%.
+
+| How sure it is | Share of the product pages | The price is the first pick |
+|---|---|---|
+| Not `lowConfidence` | 90% | 96.9% |
+| `lowConfidence` | 10% | 72.9% |
 
 Where the first pick differs from the known price it is most often a page that shows two prices, one for members or
 on sale and one without: which of the two is "the" price is not always clear, and in about half of all misses the

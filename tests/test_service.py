@@ -72,6 +72,7 @@ def test_the_price_of_a_product_page():
     assert answer['clean_price'] == 1649.0 and answer['currency'] == '$'
     assert page[answer['idx']]['xpath'] == answer['xpath'], 'idx is the place in the list that was sent'
     assert 0 < answer['score'] <= 1
+    assert answer['lowConfidence'] is False and 0.9 < answer['confidence'] <= 1, 'One price that stands out: it is sure of it'
 
 
 def test_a_split_price_is_the_element_that_holds_all_of_it():
@@ -96,8 +97,8 @@ def test_a_product_page_is_not_a_listing_page_and_the_other_way_around():
 def test_nothing_that_could_be_a_price():
     answer = post([{'xpath': '//p', 'top': 300, 'left': 10, 'width': 400, 'height': 20, 'textLength': 11, 'hasDigit': False}]).json()
 
-    assert answer == {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'idx': None, 'isListingPage': False,
-                      'listingScore': 0.0, 'candidates': 0}
+    assert answer == {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'confidence': 0.0, 'lowConfidence': False,
+                      'idx': None, 'isListingPage': False, 'listingScore': 0.0, 'candidates': 0}
 
 
 @pytest.mark.parametrize('pack, encoding', [(zlib.compress, 'deflate'), (gzip.compress, 'gzip'), (zlib.compress, None)])
@@ -139,3 +140,24 @@ def test_the_dashboard_and_its_numbers():
 def test_the_price_as_a_number(text, amount, currency):
     from app.model import clean_price
     assert clean_price(text) == {'clean_price': amount, 'currency': currency}
+
+
+def test_two_prices_that_look_the_same_are_low_confidence():
+    """Nothing tells the two apart: there is an answer, and it says that it may well be the other one"""
+    page = [e for e in product_page() if e['xpath'] not in ('//*[@id="price"]', '//*[@id="was"]')]
+    page += [element('//*[@id="price-a"]', '$1,649.00', 360, 760, 24), element('//*[@id="price-b"]', '$1,549.00', 360, 900, 24)]
+    answer = post(page).json()
+
+    assert answer['text'] in ('$1,649.00', '$1,549.00')
+    assert answer['lowConfidence'] is True
+    assert answer['confidence'] < post(product_page()).json()['confidence']
+
+
+def test_confidence_follows_the_measured_curve():
+    from app.features import confidence_at
+    curve = [[0.4, 0.7], [0.8, 0.9], [1.0, 0.99]]
+
+    assert confidence_at(0.1, curve) == 0.7
+    assert confidence_at(0.6, curve) == pytest.approx(0.8)
+    assert confidence_at(1.0, curve) == 0.99
+    assert confidence_at(0.5, []) == 0.5

@@ -57,6 +57,33 @@
     "distinct_amounts"
   ],
   "listing_threshold": 0.9891997602987499,
+  "low_confidence_below": 0.5428,
+  "confidence_curve": [
+    [
+      0.3771,
+      0.7
+    ],
+    [
+      0.659,
+      0.8875
+    ],
+    [
+      0.9293,
+      0.9771
+    ],
+    [
+      0.9966,
+      0.99
+    ],
+    [
+      0.9997,
+      0.99
+    ],
+    [
+      1.0,
+      0.99
+    ]
+  ],
   "trained_on": {
     "pages": 1580,
     "product_pages": 960,
@@ -89,6 +116,11 @@
       "right price, of those answered": " 92.3% (479/519)",
       "pages without one product": 618,
       "of those, called a listing page": " 48.1% (297/618)"
+    },
+    "confidence": {
+      "low confidence is a score below": 0.5428,
+      "right price, not low confidence": " 96.9% (837/864)",
+      "right price, low confidence": " 72.9% (70/96)"
     }
   }
 }

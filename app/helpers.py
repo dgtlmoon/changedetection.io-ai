@@ -9,6 +9,10 @@ def get_filtered_elements(data):
         if not element.get('hasDigit'):
             # Don't bother at all if no number/digit was found.
             continue
+        if element.get('inPriceGroup'):
+            # One piece of a price that the page splits over several elements ("$", "39", "99"). The element that
+            # holds the whole price is in the list too, marked isPriceGroup, with the text and size of the whole price.
+            continue
         if element['textWidth'] < 10 or element['textWidth'] > 550 or element.get('textLength', 0) > 25:
             # Way too big
             continue

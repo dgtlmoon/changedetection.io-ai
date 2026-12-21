@@ -115,6 +115,26 @@ Where the first pick differs from the known price it is most often a page that s
 on sale and one without: which of the two is "the" price is not always clear, and in about half of all misses the
 known price is the second pick.
 
+## Discounts and struck-through prices, next to Firecrawl
+
+The prices this was trained against came from Firecrawl's product extraction. Where the two disagreed, the page was
+opened and read by a person, and on those pages it was mostly Firecrawl that had the wrong one:
+
+| 28 product pages where the two disagreed, price read off the page by a person | |
+|---|---|
+| This model had that price | 23 |
+| Firecrawl had that price | 9 |
+
+What Firecrawl returned instead on those pages: the old price with a line through it and not the one to pay now, the
+price of another variant or pack size, the price in another currency, a price with tax where the page shows it
+without, and on sold out pages a price that the page no longer shows. This model looks at what is drawn: a line
+through a price, by a tag, by a style or by a bar drawn over it, marks it as the price it was, and a struck price
+is never the answer. In 2,022 pages 14 showed Firecrawl's price only with a line through it; on 12 of those this
+model answered with the price that was not struck.
+
+These are small numbers from pages that were picked because the two disagreed, not a benchmark: on most pages the
+two agree, and Firecrawl reads far more off a page than a price.
+
 ## How fast it is
 
 Measured with one worker on one core of an `Intel(R) Core(TM) Ultra 7 255H`, no GPU, with the element data of 300

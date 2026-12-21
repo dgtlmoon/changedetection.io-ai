@@ -57,5 +57,7 @@ container that the plugin asks. Setting it up takes two commands and one setting
 - **[The deep dive](README-deepdive.md)**: how it works, every setting, all the numbers and how they were measured.
 - **[The container](price-finder-ml-server/)**: what to send it, what it answers, the dashboard, training it again.
 
+Licence: [Apache 2.0](LICENSE).
+
 Not to be confused with the built-in ['Bring Your Own Key' support for AI/LLM](https://changedetection.io/tutorial/ai-summary-and-change-detection-bring-your-own-key)
 of changedetection.io.

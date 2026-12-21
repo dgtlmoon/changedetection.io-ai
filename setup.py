@@ -14,6 +14,7 @@ setup(
         'Issues': 'https://github.com/dgtlmoon/changedetection.io-price-finder-ML/issues',
         'changedetection.io': 'https://changedetection.io',
     },
+    license='Apache-2.0',
     packages=find_packages(include=['changedetectionio_price_finder_ml*']),
     # changedetection.io itself is not listed, this is installed into it. requests and loguru come with it
     install_requires=[],

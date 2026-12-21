@@ -28,7 +28,7 @@ from app.helpers import get_filtered_elements  # noqa: E402
 RANKER = dict(objective='lambdarank', n_estimators=200, learning_rate=0.05, num_leaves=15, min_child_samples=10, colsample_bytree=0.8, verbose=-1)
 PAGES = dict(n_estimators=150, learning_rate=0.05, num_leaves=7, min_child_samples=15, colsample_bytree=0.8, verbose=-1)
 # At most this share of the pages of one product may be called a listing page
-MAX_PRODUCT_PAGES_LOST = 0.05
+MAX_PRODUCT_PAGES_LOST = 0.02
 # A page without one product is an example of a listing page when it shows at least this many prices
 MIN_PRICES_ON_A_LISTING = 3
 

@@ -87,11 +87,12 @@ pages of a fifth of the sites out).
 
 | Listing pages | |
 |---|---|
-| Listing pages that are called one | 82.6% |
-| Product pages that are wrongly called one | 4.9% |
+| Listing pages that are called one | 48.1% |
+| Product pages that are wrongly called one | 2.0% |
 
-The last two pull against each other and `LISTING_THRESHOLD` moves both. With 2% of the product pages lost 48% of
-the listing pages are caught, with 10% lost 99%.
+The last two pull against each other and `LISTING_THRESHOLD` moves both. The default refuses few product pages:
+a refused product page gets no price at all, a listing page that is not refused gets the most price-like of its
+prices. With 5% of the product pages lost 83% of the listing pages are caught, with 10% lost 99%.
 
 Where the first pick differs from the known price it is most often a page that shows two prices, one for members or
 on sale and one without: which of the two is "the" price is not always clear, and in about half of all misses the

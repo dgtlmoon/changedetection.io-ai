@@ -55,20 +55,20 @@ It needs the element data of changedetection.io with the text features, see
 
 ## How well it does
 
-Trained on 2,602 pages of 1,733 sites in 22 countries: 1,974 pages of one product and 628 listing pages. The price of
+Trained on 2,626 pages of 1,751 sites in 22 countries: 1,998 pages of one product and 628 listing pages. The price of
 every product page was known from another source, the structured data of the page, and never from this model.
 Where that source and the model disagreed the page was looked at, and the price that the page shows was used.
 Every number below is for pages of sites the model had not seen when it was trained (five rounds, each leaves the
 pages of a fifth of the sites out).
 
-| | Monitored product pages (1,450) | Product pages found by search (524) |
+| | Monitored product pages (1,461) | Product pages found by search (537) |
 |---|---|---|
 | The price is the first pick | 98.8% | 93.1% |
-| Same, with "the biggest text with a number" as the rule | 92.2% | 81.1% |
+| Same, with "the biggest text with a number" as the rule | 92.3% | 81.2% |
 
 | Listing pages | |
 |---|---|
-| Listing pages that are called one | 75.3% |
+| Listing pages that are called one | 70.9% |
 | Product pages that are wrongly called one | 2.0% |
 
 The last two pull against each other and `LISTING_THRESHOLD` moves both. The default refuses few product pages:
@@ -78,7 +78,7 @@ prices.
 | How sure it is | Share of the product pages | The price is the first pick |
 |---|---|---|
 | Not `lowConfidence` | 90% | 98.8% |
-| `lowConfidence` | 10% | 83.8% |
+| `lowConfidence` | 10% | 83.9% |
 
 Only a text that could be a price is a candidate: an amount with a currency next to it, or nothing but a number.
 Item numbers (five or more digits in a row with no currency), product codes, phone numbers, review counts, sizes, percentages and an empty basket's "0.00" are never picked.

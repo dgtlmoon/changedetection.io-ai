@@ -67,7 +67,7 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 | `clean_price`, `currency` | The same as a number, read by the function the restock processor of changedetection.io uses |
 | `score` | 0 to 1, how far this element is ahead of the other candidates of the page |
 | `confidence` | 0 to 1, how often the first pick was the price at this score, measured on sites the models had not seen |
-| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`: there is an answer, but about one in eight of these is not the price. Check it another way, or do not use it |
+| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`: there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
 | `idx` | Its place in `size_pos` |
 | `isListingPage` | The page shows many products. There is no price then: `xpath`, `text` and `idx` are `null` |
 | `listingScore` | 0 to 1, what `isListingPage` is decided on |
@@ -80,20 +80,20 @@ It needs the element data of changedetection.io with the text features (`text`, 
 
 ## How well it does
 
-Trained on 2,575 pages of 1,723 sites in 22 countries: 1,947 pages of one product and 628 listing pages. The price of
+Trained on 2,602 pages of 1,733 sites in 22 countries: 1,974 pages of one product and 628 listing pages. The price of
 every product page was known from another source, the structured data of the page, and never from this model.
 Where that source and the model disagreed the page was looked at, and the price that the page shows was used.
 Every number below is for pages of sites the model had not seen when it was trained (five rounds, each leaves the
 pages of a fifth of the sites out).
 
-| | Monitored product pages (1,423) | Product pages found by search (524) |
+| | Monitored product pages (1,450) | Product pages found by search (524) |
 |---|---|---|
-| The price is the first pick | 98.7% | 93.3% |
-| Same, with "the biggest text with a number" as the rule | 91.3% | 80.7% |
+| The price is the first pick | 98.8% | 93.1% |
+| Same, with "the biggest text with a number" as the rule | 92.2% | 81.1% |
 
 | Listing pages | |
 |---|---|
-| Listing pages that are called one | 72.8% |
+| Listing pages that are called one | 75.3% |
 | Product pages that are wrongly called one | 2.0% |
 
 The last two pull against each other and `LISTING_THRESHOLD` moves both. The default refuses few product pages:
@@ -102,11 +102,14 @@ prices.
 
 | How sure it is | Share of the product pages | The price is the first pick |
 |---|---|---|
-| Not `lowConfidence` | 90% | 98.6% |
-| `lowConfidence` | 10% | 87.1% |
+| Not `lowConfidence` | 90% | 98.8% |
+| `lowConfidence` | 10% | 83.8% |
 
 Only a text that could be a price is a candidate: an amount with a currency next to it, or nothing but a number.
 Product codes, phone numbers, review counts, sizes, percentages and an empty basket's "0.00" are never picked.
+
+Where a page shows a price with and without tax, or for one and for many, the price to find is the one the page
+shows most prominently: it is the one to watch for a change.
 
 Where the first pick differs from the known price it is most often a page that shows two prices, one for members or
 on sale and one without: which of the two is "the" price is not always clear, and in about half of all misses the

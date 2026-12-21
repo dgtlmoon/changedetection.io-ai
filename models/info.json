@@ -50,27 +50,31 @@
     "price_shaped",
     "distinct_amounts"
   ],
-  "listing_threshold": 0.9546197196938694,
-  "low_confidence_below": 0.6448,
+  "listing_threshold": 0.9265033416803445,
+  "low_confidence_below": 0.6659,
   "confidence_curve": [
     [
-      0.4727,
-      0.858
+      0.4751,
+      0.8232
     ],
     [
-      0.7087,
-      0.9198
+      0.7255,
+      0.9451
     ],
     [
-      0.8959,
-      0.9784
+      0.8794,
+      0.9756
     ],
     [
-      0.9786,
-      0.9835
+      0.9656,
+      0.9776
     ],
     [
-      0.9969,
+      0.9929,
+      0.99
+    ],
+    [
+      0.9972,
       0.99
     ],
     [
@@ -91,42 +95,42 @@
     ]
   ],
   "trained_on": {
-    "pages": 2579,
-    "product_pages": 1951,
-    "sites": 1725
+    "pages": 2602,
+    "product_pages": 1974,
+    "sites": 1733
   },
   "on_unseen_sites": {
     "all pages": {
-      "product pages": 1951,
-      "right price is the top pick": " 97.3% (1899/1951)",
-      "same, with the biggest font as the rule": " 89.1% (1738/1951)",
-      "product pages called a listing page": "  2.0% (39/1951)",
-      "right price, of those answered": " 97.9% (1871/1912)",
+      "product pages": 1974,
+      "right price is the top pick": " 97.3% (1920/1974)",
+      "same, with the biggest font as the rule": " 89.3% (1762/1974)",
+      "product pages called a listing page": "  2.0% (39/1974)",
+      "right price, of those answered": " 97.9% (1895/1935)",
       "pages without one product": 628,
-      "of those, called a listing page": " 68.9% (433/628)"
+      "of those, called a listing page": " 75.3% (473/628)"
     },
     "customer pages": {
-      "product pages": 1427,
-      "right price is the top pick": " 98.7% (1408/1427)",
-      "same, with the biggest font as the rule": " 92.0% (1313/1427)",
-      "product pages called a listing page": "  0.9% (13/1427)",
-      "right price, of those answered": " 99.0% (1400/1414)",
+      "product pages": 1450,
+      "right price is the top pick": " 98.8% (1432/1450)",
+      "same, with the biggest font as the rule": " 92.2% (1337/1450)",
+      "product pages called a listing page": "  0.7% (10/1450)",
+      "right price, of those answered": " 99.0% (1426/1440)",
       "pages without one product": 7,
-      "of those, called a listing page": "100.0% (7/7)"
+      "of those, called a listing page": " 57.1% (4/7)"
     },
     "other pages": {
       "product pages": 524,
-      "right price is the top pick": " 93.7% (491/524)",
+      "right price is the top pick": " 93.1% (488/524)",
       "same, with the biggest font as the rule": " 81.1% (425/524)",
-      "product pages called a listing page": "  5.0% (26/524)",
-      "right price, of those answered": " 94.6% (471/498)",
+      "product pages called a listing page": "  5.5% (29/524)",
+      "right price, of those answered": " 94.7% (469/495)",
       "pages without one product": 621,
-      "of those, called a listing page": " 68.6% (426/621)"
+      "of those, called a listing page": " 75.5% (469/621)"
     },
     "confidence": {
-      "low confidence is a score below": 0.6448,
-      "right price, not low confidence": " 98.5% (1729/1755)",
-      "right price, low confidence": " 86.7% (170/196)"
+      "low confidence is a score below": 0.6659,
+      "right price, not low confidence": " 98.8% (1754/1776)",
+      "right price, low confidence": " 83.8% (166/198)"
     }
   }
 }

@@ -1,4 +1,29 @@
-__pycache__
-venv
-.idea
-private-training
+# Python
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.venv*/
+venv/
+env/
+
+# Tests and linters
+.pytest_cache/
+.ruff_cache/
+
+# Pages to train on are never in this repository
+private-training*
+train-pages/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors and systems
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store

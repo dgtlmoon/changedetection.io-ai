@@ -1,0 +1,6 @@
+# What the service needs. Training needs requirements-train.txt on top of it.
+fastapi
+lightgbm
+numpy
+price-parser
+uvicorn

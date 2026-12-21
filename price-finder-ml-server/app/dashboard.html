@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price element</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f5f5f3; --surface-1: #ffffff; --border: #e6e6e3; --grid: #ececea;
+    --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8c8c8c;
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+    --good: #0aac23; --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0f0f0f; --surface-1: #191919; --border: #2b2b2b; --grid: #262626;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #767676;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0f0f0f; --surface-1: #191919; --border: #2b2b2b; --grid: #262626;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #767676;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary);
+         font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; margin: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+          background: var(--surface-1); color: var(--text-secondary); font-size: 12.5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .pill.down .dot { background: var(--text-tertiary); }
+  .meta { color: var(--text-secondary); font-size: 12.5px; margin-left: auto; text-align: right; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+  .tile { padding: 14px 16px 15px; }
+  .tile .label { color: var(--text-secondary); font-size: 12.5px; }
+  .tile .value { font-size: 28px; font-weight: 620; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px; }
+  .tile .value small { font-size: 14px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0; margin-left: 3px; }
+  .tile .note { color: var(--text-tertiary); font-size: 12px; margin-top: 2px; min-height: 17px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 860px) { .charts { grid-template-columns: minmax(0, 1fr); } .meta { margin-left: 0; text-align: left; } }
+  .chart { padding: 16px 16px 10px; position: relative; }
+  .chart.wide { grid-column: 1 / -1; }
+  .chart h2 { font-size: 14px; font-weight: 600; margin: 0; }
+  .chart .sub { color: var(--text-secondary); font-size: 12.5px; margin: 2px 0 10px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-secondary); font-size: 12.5px; margin: -4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-line { width: 14px; height: 2px; border-radius: 1px; }
+  .key-box { width: 10px; height: 10px; border-radius: 3px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .crosshair { stroke: var(--text-tertiary); stroke-width: 1; }
+  .bar { transition: opacity .1s; }
+  .bar.dim { opacity: .45; }
+  details { margin-top: 6px; color: var(--text-secondary); font-size: 12.5px; }
+  summary { cursor: pointer; width: fit-content; padding: 2px 0; }
+  .table-wrap { max-height: 220px; overflow: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { position: sticky; top: 0; background: var(--surface-1); font-weight: 600; color: var(--text-primary); }
+  .segments { display: flex; gap: 2px; height: 14px; margin: 6px 0 12px; }
+  .segments div { border-radius: 4px; min-width: 3px; }
+  .segments .empty { flex: 1; background: var(--grid); }
+  .outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; padding-bottom: 8px; }
+  .outcome { display: flex; align-items: baseline; gap: 8px; }
+  .outcome b { font-size: 18px; font-weight: 620; font-variant-numeric: tabular-nums; }
+  .outcome .name { color: var(--text-secondary); font-size: 12.5px; }
+  .outcome .share { color: var(--text-tertiary); font-size: 12.5px; margin-left: auto; font-variant-numeric: tabular-nums; }
+  #tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+             box-shadow: 0 6px 24px rgba(0, 0, 0, .14); padding: 8px 10px; font-size: 12.5px; min-width: 120px; display: none; }
+  #tooltip .when { color: var(--text-secondary); margin-bottom: 4px; }
+  #tooltip .row { display: flex; align-items: center; gap: 8px; }
+  #tooltip .row b { font-variant-numeric: tabular-nums; }
+  #tooltip .row .name { color: var(--text-secondary); margin-left: auto; padding-left: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Price element</h1>
+    <span class="pill" id="live"><span class="dot"></span><span id="live-text">Connecting</span></span>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="charts">
+    <div class="card chart" id="per-minute"></div>
+    <div class="card chart" id="per-hour"></div>
+    <div class="card chart" id="concurrent"></div>
+    <div class="card chart" id="timing"></div>
+    <div class="card chart wide" id="outcomes"></div>
+  </section>
+</main>
+<div id="tooltip"></div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const tooltip = document.getElementById('tooltip');
+const number = new Intl.NumberFormat();
+const hhmm = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+const dayHour = t => new Date(t * 1000).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'});
+
+function el(tag, attributes, text) {
+  const node = tag === 'svg' || ['g', 'path', 'line', 'rect', 'text', 'circle'].includes(tag) ? document.createElementNS(NS, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes || {})) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function niceTop(max) {
+  if (max <= 0) return 1;
+  const power = Math.pow(10, Math.floor(Math.log10(max)));
+  // Tops that split into four whole steps
+  for (const step of [1, 2, 4, 8, 12]) if (max <= step * power) return step * power;
+  return 12 * power;
+}
+
+function showTooltip(event, when, rows) {
+  tooltip.replaceChildren(el('div', {class: 'when'}, when));
+  for (const row of rows) {
+    const line = el('div', {class: 'row'});
+    const key = el('span', {class: 'key-line'}); key.style.background = row.colour;
+    line.append(key, el('b', {}, row.value), el('span', {class: 'name'}, row.name));
+    tooltip.append(line);
+  }
+  tooltip.style.display = 'block';
+  const box = tooltip.getBoundingClientRect();
+  const x = event.clientX + 14 + box.width > window.innerWidth ? event.clientX - box.width - 14 : event.clientX + 14;
+  tooltip.style.left = x + 'px';
+  tooltip.style.top = Math.max(8, event.clientY - box.height - 10) + 'px';
+}
+const hideTooltip = () => { tooltip.style.display = 'none'; };
+
+// The frame every chart shares: title, the latest value in words, a legend for two series, and the table view
+function frame(card, title, sub, series, columns, rows) {
+  const open = card.querySelector('details')?.open;
+  card.replaceChildren(el('h2', {}, title), el('div', {class: 'sub'}, sub));
+  if (series.length > 1) {
+    const legend = el('div', {class: 'legend'});
+    for (const s of series) {
+      const item = el('span'); const key = el('span', {class: s.box ? 'key-box' : 'key-line'}); key.style.background = s.colour;
+      item.append(key, document.createTextNode(s.name)); legend.append(item);
+    }
+    card.append(legend);
+  }
+  const holder = el('div'); card.append(holder);
+  const details = el('details'); if (open) details.open = true;
+  const table = el('table'); const head = el('tr');
+  for (const c of columns) head.append(el('th', {}, c));
+  table.append(head);
+  for (const r of rows) { const tr = el('tr'); for (const c of r) tr.append(el('td', {}, c)); table.append(tr); }
+  const wrap = el('div', {class: 'table-wrap'}); wrap.append(table);
+  details.append(el('summary', {}, 'View as table'), wrap); card.append(details);
+  return holder;
+}
+
+function axes(svg, width, height, m, top, labels, unit) {
+  const plotH = height - m.t - m.b;
+  for (let i = 0; i <= 4; i++) {
+    const y = m.t + plotH * i / 4;
+    svg.append(el('line', {class: 'grid-line', x1: m.l, x2: width - m.r, y1: y, y2: y}));
+    const value = top * (1 - i / 4);
+    svg.append(el('text', {x: m.l - 8, y: y + 3.5, 'text-anchor': 'end'}, (value >= 100 ? number.format(Math.round(value)) : +value.toFixed(2)) + (i === 0 && unit ? ' ' + unit : '')));
+  }
+  const every = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor((width - m.l - m.r) / 90))));
+  labels.forEach((label, i) => {
+    if ((labels.length - 1 - i) % every) return;
+    const x = m.l + (width - m.l - m.r) * (labels.length > 1 ? i / (labels.length - 1) : 0.5);
+    svg.append(el('text', {x: x, y: height - 6, 'text-anchor': i === labels.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}, label));
+  });
+}
+
+function lineChart(holder, times, series, options) {
+  const width = Math.max(320, holder.clientWidth), height = 200, m = {l: 46, r: 6, t: 10, b: 24};
+  const svg = el('svg', {viewBox: `0 0 ${width} ${height}`, height: height, role: 'img', 'aria-label': options.label});
+  const top = niceTop(Math.max(options.floor || 1, ...series.flatMap(s => s.values.map(v => v || 0))));
+  axes(svg, width, height, m, top, times.map(hhmm), options.unit);
+  const x = i => m.l + (width - m.l - m.r) * (times.length > 1 ? i / (times.length - 1) : 0.5);
+  const y = v => m.t + (height - m.t - m.b) * (1 - v / top);
+  for (const s of series) {
+    // A gap where there is no value: a minute without a request has no response time
+    let path = '', pen = false, runs = [], run = [];
+    s.values.forEach((v, i) => {
+      if (v === null || v === undefined) { pen = false; if (run.length) runs.push(run); run = []; return; }
+      path += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; run.push(i);
+    });
+    if (run.length) runs.push(run);
+    if (options.area) for (const r of runs) {
+      const area = 'M' + x(r[0]).toFixed(1) + ' ' + y(0) + r.map(i => 'L' + x(i).toFixed(1) + ' ' + y(s.values[i]).toFixed(1)).join('') + 'L' + x(r[r.length - 1]).toFixed(1) + ' ' + y(0) + 'Z';
+      const fill = el('path', {d: area, opacity: .1}); fill.style.fill = s.colour; svg.append(fill);
+    }
+    const line = el('path', {d: path, fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}); line.style.stroke = s.colour; svg.append(line);
+    for (const r of runs) if (r.length === 1) { const dot = el('circle', {cx: x(r[0]), cy: y(s.values[r[0]]), r: 2.5}); dot.style.fill = s.colour; svg.append(dot); }
+  }
+  const cross = el('line', {class: 'crosshair', y1: m.t, y2: height - m.b, visibility: 'hidden'}); svg.append(cross);
+  const dots = series.map(s => { const d = el('circle', {r: 4, visibility: 'hidden', 'stroke-width': 2}); d.style.fill = s.colour; d.style.stroke = 'var(--surface-1)'; svg.append(d); return d; });
+  const hit = el('rect', {x: m.l, y: m.t, width: width - m.l - m.r, height: height - m.t - m.b, fill: 'transparent'});
+  hit.addEventListener('pointermove', event => {
+    const box = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(times.length - 1, Math.round(((event.clientX - box.left) * width / box.width - m.l) / (width - m.l - m.r) * (times.length - 1))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    series.forEach((s, n) => {
+      const v = s.values[i];
+      dots[n].setAttribute('visibility', v === null || v === undefined ? 'hidden' : 'visible');
+      if (v !== null && v !== undefined) { dots[n].setAttribute('cx', x(i)); dots[n].setAttribute('cy', y(v)); }
+    });
+    showTooltip(event, hhmm(times[i]), series.map(s => ({colour: s.colour, name: s.name, value: s.values[i] === null || s.values[i] === undefined ? 'none' : options.format(s.values[i])})));
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); hideTooltip(); });
+  svg.append(hit); holder.append(svg);
+}
+
+function barChart(holder, times, values, options) {
+  const width = Math.max(320, holder.clientWidth), height = 200, m = {l: 46, r: 6, t: 10, b: 24};
+  const svg = el('svg', {viewBox: `0 0 ${width} ${height}`, height: height, role: 'img', 'aria-label': options.label});
+  const top = niceTop(Math.max(1, ...values));
+  axes(svg, width, height, m, top, times.map(hhmm), '');
+  const slot = (width - m.l - m.r) / values.length, thick = Math.min(24, Math.max(2, slot - 2)), base = height - m.b;
+  const bars = [];
+  values.forEach((v, i) => {
+    const h = (height - m.t - m.b) * v / top, x = m.l + slot * i + (slot - thick) / 2, r = Math.min(4, thick / 2, h);
+    // Rounded at the data end, square on the baseline
+    const d = h <= 0 ? '' : `M${x} ${base}V${base - h + r}Q${x} ${base - h} ${x + r} ${base - h}H${x + thick - r}Q${x + thick} ${base - h} ${x + thick} ${base - h + r}V${base}Z`;
+    const bar = el('path', {d: d, class: 'bar'}); bar.style.fill = options.colour; svg.append(bar); bars.push(bar);
+    const hit = el('rect', {x: m.l + slot * i, y: m.t, width: slot, height: height - m.t - m.b, fill: 'transparent', tabindex: 0});
+    const show = event => { bars.forEach((b, n) => b.classList.toggle('dim', n !== i)); showTooltip(event, dayHour(times[i]) + ' to ' + hhmm(times[i] + 3600), [{colour: options.colour, name: options.name, value: number.format(v)}]); };
+    hit.addEventListener('pointermove', show);
+    hit.addEventListener('pointerleave', () => { bars.forEach(b => b.classList.remove('dim')); hideTooltip(); });
+    svg.append(hit);
+  });
+  holder.append(svg);
+}
+
+function tile(label, value, unit, note) {
+  const node = el('div', {class: 'card tile'});
+  const v = el('div', {class: 'value'}, value); if (unit) v.append(el('small', {}, unit));
+  node.append(el('div', {class: 'label'}, label), v, el('div', {class: 'note'}, note || ''));
+  return node;
+}
+
+const css = name => `var(--${name})`;
+const share = (part, whole) => whole ? (100 * part / whole).toFixed(part && part / whole < 0.1 ? 1 : 0) + '%' : '0%';
+const ms = v => v === null || v === undefined ? 'none' : (v < 10 ? v.toFixed(2) : v.toFixed(1)) + ' ms';
+let latest = null;
+
+function draw(s) {
+  const up = s.uptime_seconds, model = s.model || {};
+  document.getElementById('meta').textContent =
+    `Up ${up >= 86400 ? Math.floor(up / 86400) + 'd ' : ''}${Math.floor(up % 86400 / 3600)}h ${Math.floor(up % 3600 / 60)}m · process ${s.pid} · model of ${number.format(model.pages || 0)} pages, ${number.format(model.sites || 0)} sites`;
+
+  const minutes = s.by_minute, hours = s.by_hour;
+  const peakMinute = Math.max(...minutes.map(m => m.requests)), peakConcurrent = Math.max(...minutes.map(m => m.peak_concurrent));
+  const good = s.requests - s.bad_requests;
+  document.getElementById('tiles').replaceChildren(
+    tile('Requests a minute', number.format(s.requests_last_minute), '', `peak ${number.format(peakMinute)} in the last hour`),
+    tile('Requests in the last hour', number.format(s.requests_last_hour), '', `${number.format(s.requests)} since start`),
+    tile('In flight now', number.format(s.in_flight), '', `peak ${number.format(peakConcurrent)} in the last hour`),
+    tile('Median response', s.ms_median === null ? 'none' : (s.ms_median < 10 ? s.ms_median.toFixed(2) : s.ms_median.toFixed(1)), s.ms_median === null ? '' : 'ms', `95th percentile ${ms(s.ms_p95)}`),
+    tile('Price found', share(s.answered, good), '', `${number.format(s.answered)} of ${number.format(good)} pages`),
+    tile('Listing pages', share(s.listing_pages, good), '', `${number.format(s.listing_pages)} pages, no price given`),
+  );
+
+  const times = minutes.map(m => m.t);
+  lineChart(frame(document.getElementById('per-minute'), 'Requests a minute', 'The last hour', [{name: 'Requests'}],
+                  ['Minute', 'Requests'], minutes.map(m => [hhmm(m.t), number.format(m.requests)]).reverse()),
+            times, [{name: 'Requests', colour: css('series-1'), values: minutes.map(m => m.requests)}], {area: true, format: v => number.format(v), label: 'Requests a minute, the last hour'});
+
+  barChart(frame(document.getElementById('per-hour'), 'Requests an hour', 'The last 24 hours', [{name: 'Requests'}],
+                 ['Hour from', 'Requests', 'Price found', 'Listing pages'], hours.map(h => [dayHour(h.t), number.format(h.requests), number.format(h.answered), number.format(h.listing_pages)]).reverse()),
+           hours.map(h => h.t), hours.map(h => h.requests), {colour: css('series-1'), name: 'Requests', label: 'Requests an hour, the last 24 hours'});
+
+  lineChart(frame(document.getElementById('concurrent'), 'Requests in flight', 'The most at one moment in each minute, the last hour', [{name: 'In flight'}],
+                  ['Minute', 'Most in flight'], minutes.map(m => [hhmm(m.t), number.format(m.peak_concurrent)]).reverse()),
+            times, [{name: 'Most in flight', colour: css('series-1'), values: minutes.map(m => m.peak_concurrent)}], {area: true, floor: 4, format: v => number.format(v), label: 'Most requests in flight in each minute'});
+
+  const timing = [{name: 'Median', colour: css('series-1'), values: minutes.map(m => m.ms_median)}, {name: '95th percentile', colour: css('series-2'), values: minutes.map(m => m.ms_p95)}];
+  lineChart(frame(document.getElementById('timing'), 'Response time', 'Decompressing, reading and answering a page, each minute of the last hour', timing,
+                  ['Minute', 'Median', '95th percentile'], minutes.map(m => [hhmm(m.t), ms(m.ms_median), ms(m.ms_p95)]).reverse()),
+            times, timing, {unit: 'ms', format: ms, label: 'Response time in milliseconds, median and 95th percentile'});
+
+  const kinds = [['answered', 'Price found', 'series-1'], ['listing_pages', 'Listing page', 'series-2'],
+                 ['no_candidates', 'No price on the page', 'series-3'], ['bad_requests', 'Bad request', 'series-4']];
+  const card = document.getElementById('outcomes');
+  card.replaceChildren(el('h2', {}, 'What was answered'), el('div', {class: 'sub'}, `${number.format(s.requests)} requests since start`));
+  const bar = el('div', {class: 'segments', role: 'img', 'aria-label': 'Share of each kind of answer'});
+  if (!s.requests) bar.append(el('div', {class: 'empty'}));
+  const list = el('div', {class: 'outcomes'});
+  for (const [key, name, colour] of kinds) {
+    if (s[key]) { const part = el('div'); part.style.flex = s[key]; part.style.background = css(colour); part.title = `${name}: ${number.format(s[key])}`; bar.append(part); }
+    const row = el('div', {class: 'outcome'}); const swatch = el('span', {class: 'key-box'}); swatch.style.background = css(colour);
+    row.append(swatch, el('b', {}, number.format(s[key])), el('span', {class: 'name'}, name), el('span', {class: 'share'}, share(s[key], s.requests)));
+    list.append(row);
+  }
+  card.append(bar, list);
+}
+
+async function load() {
+  const live = document.getElementById('live'), text = document.getElementById('live-text');
+  try {
+    latest = await (await fetch('stats', {cache: 'no-store'})).json();
+    live.classList.remove('down'); text.textContent = 'Live';
+    if (tooltip.style.display !== 'block') draw(latest);   // not under the pointer while it reads a value
+  } catch (e) {
+    live.classList.add('down'); text.textContent = 'Not answering';
+  }
+}
+load();
+setInterval(load, 3000);
+window.addEventListener('resize', () => { if (latest) draw(latest); });
+</script>
+</body>
+</html>

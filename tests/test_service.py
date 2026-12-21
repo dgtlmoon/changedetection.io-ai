@@ -160,3 +160,18 @@ def test_confidence_follows_the_measured_curve():
     assert confidence_at(0.6, curve) == pytest.approx(0.8)
     assert confidence_at(1.0, curve) == 0.99
     assert confidence_at(0.5, []) == 0.5
+
+
+def test_a_number_without_a_currency_is_never_a_sure_answer():
+    """The price was not in the elements and a number is all there is: it may be the price, it is marked as unsure"""
+    page = [e for e in product_page() if e['xpath'] not in ('//*[@id="price"]', '//*[@id="was"]')] + [element('//*[@id="bare"]', '1649', 360, 760, 24)]
+    answer = post(page).json()
+
+    assert answer['text'] == '1649' and answer['lowConfidence'] is True
+
+
+def test_an_item_number_is_not_returned_as_the_price():
+    page = [e for e in product_page() if e['xpath'] not in ('//*[@id="price"]', '//*[@id="was"]')] + [element('//*[@id="item"]', '1872236', 360, 760, 24)]
+    answer = post(page).json()
+
+    assert answer['text'] != '1872236' and answer['clean_price'] != 1872236

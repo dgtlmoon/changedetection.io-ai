@@ -36,6 +36,7 @@ _WITH_CURRENCY = re.compile('(?:' + _CURRENCY + r'[\s\u00a0]?(?:' + _AMOUNT + ')
 # Nothing but a number, as a price without its currency is written: "1199", "1,649.00", "9.98"
 _ONLY_A_NUMBER = re.compile(r"^(?:" + _AMOUNT + r")$")
 _LEADING_ZERO = re.compile(r'^0\d')
+_A_CODE = re.compile(r'^\d{5,}$')
 
 
 def has_currency(element):
@@ -52,7 +53,9 @@ def could_be_a_price(element):
         return False
     if has_currency(element):
         return True
-    return bool(_ONLY_A_NUMBER.match(text)) and not _LEADING_ZERO.match(text)
+    # "1199" can be a price with its currency left out. "1872236" is an item number: no price in 2,602 pages was
+    # written as five or more digits in a row with no currency, 390 codes were
+    return bool(_ONLY_A_NUMBER.match(text)) and not _LEADING_ZERO.match(text) and not _A_CODE.match(text)
 
 
 def place_in_a_repeat(element):

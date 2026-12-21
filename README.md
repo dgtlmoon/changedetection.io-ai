@@ -67,7 +67,7 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 | `clean_price`, `currency` | The same as a number, read by the function the restock processor of changedetection.io uses |
 | `score` | 0 to 1, how far this element is ahead of the other candidates of the page |
 | `confidence` | 0 to 1, how often the first pick was the price at this score, measured on sites the models had not seen |
-| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`: there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
+| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`, and always when the pick has no currency next to it: there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
 | `idx` | Its place in `size_pos` |
 | `isListingPage` | The page shows many products. There is no price then: `xpath`, `text` and `idx` are `null` |
 | `listingScore` | 0 to 1, what `isListingPage` is decided on |
@@ -106,7 +106,7 @@ prices.
 | `lowConfidence` | 10% | 83.8% |
 
 Only a text that could be a price is a candidate: an amount with a currency next to it, or nothing but a number.
-Product codes, phone numbers, review counts, sizes, percentages and an empty basket's "0.00" are never picked.
+Item numbers (five or more digits in a row with no currency), product codes, phone numbers, review counts, sizes, percentages and an empty basket's "0.00" are never picked.
 
 Where a page shows a price with and without tax, or for one and for many, the price to find is the one the page
 shows most prominently: it is the one to watch for a change.

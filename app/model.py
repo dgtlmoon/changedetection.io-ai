@@ -10,7 +10,7 @@ import lightgbm as lgb
 import numpy as np
 from price_parser import Price
 
-from app.features import confidence_at, element_features, how_far_ahead, page_features
+from app.features import confidence_at, element_features, has_currency, how_far_ahead, page_features
 from app.helpers import get_filtered_elements
 
 MODEL_DIR = os.getenv('MODEL_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models')
@@ -52,7 +52,8 @@ def find_price_element(size_pos, browser_width=None):
     element = candidates[best]
     answer.update({'xpath': element.get('xpath'), 'text': element.get('text'), 'idx': element['original_idx']})
     answer['confidence'] = round(confidence_at(answer['score'], INFO.get('confidence_curve')), 3)
-    answer['lowConfidence'] = answer['score'] < LOW_CONFIDENCE_BELOW
+    # A number with no currency next to it can be the price, and it can be anything else: never a sure answer
+    answer['lowConfidence'] = answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element)
     answer.update(clean_price(element.get('text')))
     return answer
 

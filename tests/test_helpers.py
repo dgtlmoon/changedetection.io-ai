@@ -37,6 +37,6 @@ def test_what_could_be_a_price(text):
 
 
 @pytest.mark.parametrize('text', ['OIL124', '0884 22 40 60', '2250 Reviews', '(128)', '-20%', '9XL', 'MO2346-85', 'STM32F429ZGT6', '4,5/5', '10/10',
-                                  'UK 10', '50 cm', '$0.00', '0,00 EUR', 'top 10', 'all 3', 'SKU # 1234567890', '8-14'])
+                                  'UK 10', '50 cm', '1872236', '70906', '$0.00', '0,00 EUR', 'top 10', 'all 3', 'SKU # 1234567890', '8-14'])
 def test_what_is_a_number_but_not_a_price(text):
     assert not could_be_a_price({'text': text})

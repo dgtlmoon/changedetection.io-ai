@@ -23,6 +23,7 @@ with open(os.path.join(MODEL_DIR, 'info.json')) as f:
 LISTING_THRESHOLD = float(os.getenv('LISTING_THRESHOLD') or INFO['listing_threshold'])
 # Below this score the first pick is often not the price, see 'on_unseen_sites' in info.json
 LOW_CONFIDENCE_BELOW = float(os.getenv('LOW_CONFIDENCE_BELOW') or INFO.get('low_confidence_below') or 0.0)
+LOW_CONFIDENCE_FURTHER_DOWN_THAN = int(os.getenv('LOW_CONFIDENCE_FURTHER_DOWN_THAN') or 1100)
 
 
 def find_price_element(size_pos, browser_width=None):
@@ -53,7 +54,10 @@ def find_price_element(size_pos, browser_width=None):
     answer.update({'xpath': element.get('xpath'), 'text': element.get('text'), 'idx': element['original_idx']})
     answer['confidence'] = round(confidence_at(answer['score'], INFO.get('confidence_curve')), 3)
     # A number with no currency next to it can be the price, and it can be anything else: never a sure answer
-    answer['lowConfidence'] = answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element)
+    # Nor is a price far down the page: there it is as often the price of another product, on a page that does not
+    # show a price of its own (sold out). 98% of the picks in the first 700px were the price, 84% of those below 1100px.
+    answer['lowConfidence'] = (answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element)
+                               or element.get('top', 0) > LOW_CONFIDENCE_FURTHER_DOWN_THAN)
     answer.update(clean_price(element.get('text')))
     return answer
 

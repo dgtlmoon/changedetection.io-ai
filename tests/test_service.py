@@ -175,3 +175,11 @@ def test_an_item_number_is_not_returned_as_the_price():
     answer = post(page).json()
 
     assert answer['text'] != '1872236' and answer['clean_price'] != 1872236
+
+
+def test_a_price_far_down_the_page_is_never_a_sure_answer():
+    """A page that is sold out shows no price of its own, the only price on it is of another product further down"""
+    answer = post([element('//*[@id="other"]', '$103.99', 1310, 300, 16)]).json()
+
+    assert answer['text'] == '$103.99' and answer['lowConfidence'] is True
+    assert post([element('//*[@id="price"]', '$103.99', 400, 700, 24)]).json()['lowConfidence'] is False, 'The same price where a price is'

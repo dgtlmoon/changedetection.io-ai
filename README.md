@@ -100,14 +100,47 @@ known price is the second pick.
 
 ## How fast it is
 
-One worker, one core of an `Intel(R) Core(TM) Ultra 7 255H`, bodies of real pages compressed with zlib:
+Measured with one worker on one core of an `Intel(R) Core(TM) Ultra 7 255H`, no GPU, with the element data of 300
+real pages, compressed with zlib as `elements.deflate` is.
 
 | | |
 |---|---|
-| Answering a page, inside the service | median 0.7 ms, 95th percentile 2.1 ms |
-| Requests a second, 32 clients on the same machine | 940 |
+| Finding the price in a page, the models alone | median 0.18 ms, 95th percentile 0.66 ms |
+| A whole request inside the service: decompress, read the JSON, find the price | median 0.7 ms, 95th percentile 2.1 ms, 99th 2.8 ms |
+| A request as one client sees it, over HTTP on the same machine | median 2.1 ms |
+| Requests a second, 8 clients at once | 870 |
+| Requests a second, 32 clients at once | 940 |
 | Memory | 75 MB |
 | Image | 390 MB |
+
+Most of a request is HTTP and reading the JSON, not the models. One worker uses one core: `WORKERS=4` on four
+cores answers about four times as many.
+
+### Next to a language model
+
+The same question can be put to a language model: here is the page, what is the price. That works, and
+changedetection.io can do it. It is a different order of cost:
+
+| | This service | A language model |
+|---|---|---|
+| Time for one page | 0.7 ms | about 0.5 to 5 seconds for a hosted model, by its size and how long the page is |
+| Pages a second | 940 on one core | about 1 for each request that runs at once |
+| What it reads | a few dozen numbers about the candidates of the page | the text of the page, 10,000 tokens and more for a product page |
+| Cost of a page | none beyond the container | the tokens of the page, every check |
+| Hardware | one CPU core, 75 MB | a GPU, or somebody else's |
+| Says where the price is | yes, the xpath | no, only the value |
+
+The times of the language model are what such calls usually take, they were not measured here. What was measured
+on the same pages is a small extraction model of 300 million parameters that reads the text of the page: 26 to 110 ms
+a page on a GPU and 0.3 to 1.9 seconds on a CPU, by how much of the page it is given, and it did not find the price
+of the test page.
+
+So: somewhere around a thousand times faster than a hosted language model, with no cost for a check. For a hosted
+installation that checks hundreds of pages a second that is the difference between one small container and a
+bill for every check.
+
+What a language model is still good for is the page this service has no answer for: it says so (`xpath` is `null`,
+or `isListingPage`), and only those pages need the slower way.
 
 ## Train it again
 

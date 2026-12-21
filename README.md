@@ -31,8 +31,8 @@ and for 99 of 100 of the pages our users monitor.
 
 ## Where it beats Firecrawl
 
-The prices it learned from came from [Firecrawl](https://www.firecrawl.dev)'s product extraction, which is very good.
-Where the two disagreed we opened the page and read the price ourselves, 28 pages so far:
+We compared its answers with [Firecrawl](https://www.firecrawl.dev)'s product extraction, which is very good, on a
+couple of thousand product pages. Where the two disagreed we opened the page and read the price ourselves, 28 pages so far:
 
 | | Had the price a person reads off the page |
 |---|---|

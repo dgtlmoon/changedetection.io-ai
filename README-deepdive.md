@@ -92,8 +92,8 @@ known price is the second pick.
 
 ## Discounts and struck-through prices, next to Firecrawl
 
-The prices this was trained against came from Firecrawl's product extraction. Where the two disagreed, the page was
-opened and read by a person, and on those pages it was mostly Firecrawl that had the wrong one:
+Its answers were compared with Firecrawl's product extraction on a couple of thousand product pages. Where the two
+disagreed, the page was opened and read by a person, and on those pages it was mostly Firecrawl that had the wrong one:
 
 | 28 product pages where the two disagreed, price read off the page by a person | |
 |---|---|

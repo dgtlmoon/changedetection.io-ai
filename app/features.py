@@ -24,6 +24,37 @@ PAGE_FEATURES = [
 _NUMBER = re.compile(r'[\d.]+')
 _DIGITS = re.compile(r'\d+')
 
+# Is there a currency right next to the amount? Read here from the text, so that it does not depend on which
+# currencies the scraper of the day knew. Codes are upper case only: "all 3", "top 10" and "try 5" are not prices.
+_SIGNS = '€£$¥₩₹₽₺₪฿₫₱₴₦₸₼₾\uFFE1\uFFE5\uFF04\uFFE6'
+_CODES = ('USD EUR GBP JPY AUD CAD CHF CNY RMB SEK NOK DKK PLN CZK HUF RON BGN HRK RSD ISK INR IDR MYR PHP THB VND KRW TWD HKD SGD NZD '
+          'ZAR EGP NGN KES GHS MAD TND DZD AED SAR QAR KWD BHD OMR JOD ILS TRL RUB UAH KZT GEL AZN BRL MXN ARS CLP COP PEN UYU PKR BDT LKR NPR').split()
+_WORDS = ['R', 'Rs', 'Rs.', 'RM', 'Rp', 'kr', 'Kr', 'kr.', 'Kč', 'zł', 'Ft', 'lei', 'Lei', 'лв', 'лв.', 'руб', 'руб.', 'грн', 'тенге', 'тг', 'TL', 'din', 'kn', 'Fr.', 'CHF',
+          'eur', 'Eur', 'usd', 'sek', 'nok', 'dkk', 'czk', 'pln', 'S$', 'A$', 'C$', 'NZ$', 'HK$', 'US$', 'AU$', 'CA$', 'R$', 'NT$', '元', '円', '원', 'đ', 'د.إ', 'ر.س']
+_AMOUNT = r"\d{1,3}(?:[ .,'\u2019\u00a0]\d{2,3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"
+_CURRENCY = '(?:[' + _SIGNS + ']|(?<![A-Za-z])(?:' + '|'.join(sorted((re.escape(w) for w in _CODES + _WORDS), key=len, reverse=True)) + ')(?![A-Za-z]))'
+_WITH_CURRENCY = re.compile('(?:' + _CURRENCY + r'[\s\u00a0]?(?:' + _AMOUNT + ')|(?:' + _AMOUNT + r')[\s\u00a0]?' + _CURRENCY + '|(?:' + _AMOUNT + r')\s?[,.:]\s?[-–—](?!\d))')
+# Nothing but a number, as a price without its currency is written: "1199", "1,649.00", "9.98"
+_ONLY_A_NUMBER = re.compile(r"^(?:" + _AMOUNT + r")$")
+_LEADING_ZERO = re.compile(r'^0\d')
+
+
+def has_currency(element):
+    """A currency next to an amount: "$39.99", "1.299,00 €", "R 769", "EGP 7,505.00", "24,190,-" """
+    return bool(_WITH_CURRENCY.search(element.get('text') or ''))
+
+
+def could_be_a_price(element):
+    """A currency next to an amount, or nothing but a number. "OIL124", "0884 22 40 60", "2250 Reviews", "(128)", "-20%"
+    and "9XL" are numbers on a product page too, and none of them is its price."""
+    text = (element.get('text') or '').strip()
+    if not re.search(r'[1-9]', text):
+        # "$0.00": an empty basket, not what a product costs
+        return False
+    if has_currency(element):
+        return True
+    return bool(_ONLY_A_NUMBER.match(text)) and not _LEADING_ZERO.match(text)
+
 
 def place_in_a_repeat(element):
     """The xpath without its numbers: the price of every product of a grid has the same one, li[1]/span, li[2]/span...
@@ -62,10 +93,10 @@ def element_features(candidates, browser_width=1280):
     texts = Counter(c.get('text') for c in candidates)
     colours = [(c.get('t_r', 0), c.get('t_g', 0), c.get('t_b', 0)) for c in candidates]
     usual_colour = Counter(colours).most_common(1)[0][0]
-    currency_fonts = Counter(f for f, c in zip(fonts, candidates) if c.get('hasDigitCurrency'))
+    currency_fonts = Counter(f for f, c in zip(fonts, candidates) if has_currency(c))
     places = [place_in_a_repeat(c) for c in candidates]
     place_count = Counter(places)
-    place_currency = Counter(p for p, c in zip(places, candidates) if c.get('hasDigitCurrency'))
+    place_currency = Counter(p for p, c in zip(places, candidates) if has_currency(c))
 
     rows = []
     for i, c in enumerate(candidates):
@@ -74,7 +105,7 @@ def element_features(candidates, browser_width=1280):
         rows.append([
             fonts[i], fonts[i] / biggest, sum(f > fonts[i] for f in fonts), fonts[i] / median,
             tops[i], (c.get('left', 0) + c.get('width', 0) / 2) / width, sum(t < tops[i] for t in tops),
-            c.get('textLength', len(text)), c.get('pcNumerical', 0), int(bool(c.get('hasDigitCurrency'))), int(bool(c.get('isPriceGroup'))),
+            c.get('textLength', len(text)), c.get('pcNumerical', 0), int(has_currency(c)), int(bool(c.get('isPriceGroup'))),
             c.get('width', 0), c.get('height', 0), c.get('textWidth', 0),
             len(candidates), texts[c.get('text')], sum(ch.isdigit() for ch in text), currency_fonts[fonts[i]],
             0.299 * r + 0.587 * g + 0.114 * b, max(r, g, b) - min(r, g, b), r, g, b, int(colours[i] != usual_colour),
@@ -91,7 +122,7 @@ def page_features(candidates, rows, scores):
     best = order[0]
     name = {n: i for i, n in enumerate(ELEMENT_FEATURES)}
     best_row = rows[best]
-    with_currency = [i for i, c in enumerate(candidates) if c.get('hasDigitCurrency')]
+    with_currency = [i for i, c in enumerate(candidates) if has_currency(c)]
     best_font = best_row[name['font']]
     at_best_font = [candidates[i].get('text') for i in with_currency if rows[i][name['font']] == best_font]
     # Prices of the same size next to each other or under each other: a grid of products

@@ -1,11 +1,7 @@
-import importlib.util
-import os
+import pytest
 
-# Loaded by path: importing the "app" package starts the web app and loads the model
-_spec = importlib.util.spec_from_file_location('helpers', os.path.join(os.path.dirname(__file__), '..', 'app', 'helpers.py'))
-_helpers = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_helpers)
-get_filtered_elements = _helpers.get_filtered_elements
+from app.features import could_be_a_price
+from app.helpers import get_filtered_elements
 
 
 def element(**changes):
@@ -33,3 +29,15 @@ def test_pieces_of_a_split_price_are_left_out():
 def test_elements_without_text_features_are_left_out():
     """Elements far down the page are listed without the text features, they are not candidates"""
     assert get_filtered_elements([{'top': 3000, 'left': 20, 'width': 40, 'height': 16}]) == []
+
+
+@pytest.mark.parametrize('text', ['$39.99', '1.299,00 €', 'R 769', 'R198', 'EGP 7,505.00', '24,190,-', '1199', '1,649.00', '9.98', '£179.99 Incl. VAT',
+                                  'Från 349,00 SEK', '89,000원', '₹1,29,999', '1199.00DKK', '2399.00元', 'S$599.00', '899,00 zł', '63.69 Kč'])
+def test_what_could_be_a_price(text):
+    assert could_be_a_price({'text': text})
+
+
+@pytest.mark.parametrize('text', ['OIL124', '0884 22 40 60', '2250 Reviews', '(128)', '-20%', '9XL', 'MO2346-85', 'STM32F429ZGT6', '4,5/5', '10/10',
+                                  'UK 10', '50 cm', '$0.00', '0,00 EUR', 'top 10', 'all 3', 'SKU # 1234567890', '8-14'])
+def test_what_is_a_number_but_not_a_price(text):
+    assert not could_be_a_price({'text': text})

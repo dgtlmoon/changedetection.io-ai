@@ -52,7 +52,8 @@ def load(directory):
             skipped += 1
             continue
         prices = {round(float(p), 2) for p in page.get('prices') or []}
-        labels = [int(a is not None and round(a, 2) in prices) for a in (amount(c['text']) for c in candidates)]
+        # A price with a line through it is the price it was, also when that is the one the page is known by
+        labels = [int(a is not None and round(a, 2) in prices and not c.get('strike')) for c, a in ((c, amount(c['text'])) for c in candidates)]
         if prices and not any(labels):
             skipped += 1
             continue
@@ -61,7 +62,7 @@ def load(directory):
             skipped += 1
             continue
         rows = element_features(candidates, (page.get('elements') or {}).get('browser_width'))
-        pages.append({'site': page.get('site') or page.get('url'), 'customer': bool(page.get('customer')), 'product': bool(prices),
+        pages.append({'url': page.get('url'), 'site': page.get('site') or page.get('url'), 'customer': bool(page.get('customer')), 'product': bool(prices),
                       'candidates': candidates, 'X': np.array(rows, dtype=float), 'y': np.array(labels)})
     return pages, skipped
 

@@ -1,3 +1,6 @@
+from app.features import could_be_a_price
+
+
 def get_filtered_elements(data):
     """The scraped elements that could be the price: a number, of a reasonable size, in the upper part of the page.
     Every one gets 'original_idx', its place in the scraped list."""
@@ -19,8 +22,8 @@ def get_filtered_elements(data):
         if element['top'] > 1600 or element['top'] <= 100:
             # Far down, or in the menu at the top
             continue
-        # Longer than "$3" with hardly a number in it
-        if element.get('textLength', 0) > 3 and element.get('pcNumerical', 0) < 30:
+        # A currency next to an amount, or nothing but a number: not a product code, a phone number, "(128)" or "-20%"
+        if not could_be_a_price(element):
             continue
 
         element = dict(element)

@@ -1,23 +1,90 @@
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Conv1D, Flatten, Dense, ReLU, Input
-from tensorflow.keras.optimizers import Adam
+"""The two models, loaded once when the process starts and shared by every request.
 
-def build_model(input_shape):
-    model = Sequential()
-    model.add(Input(shape=input_shape))  # Use Input layer as the first layer
-    model.add(Conv1D(filters=16, kernel_size=3, padding='same'))
-    model.add(ReLU())
+price_element.txt   which candidate of a page is the price (a ranking over the candidates of one page)
+listing_page.txt    is this a page of one product at all, or a page full of prices
+"""
+import json
+import math
+import os
 
-    model.add(Conv1D(filters=32, kernel_size=3, padding='same'))
-    model.add(ReLU())
+import lightgbm as lgb
+import numpy as np
+from price_parser import Price
 
-    model.add(Flatten())
-    model.add(Dense(128, activation='relu'))
-    model.add(Dense(64, activation='relu'))
-    model.add(Dense(1, activation='sigmoid'))  # Sigmoid activation for binary classification
+from app.features import element_features, page_features
+from app.helpers import get_filtered_elements
 
-    return model
+MODEL_DIR = os.getenv('MODEL_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models')
 
-def compile_model(model, learning_rate=0.001):
-    model.compile(optimizer=Adam(learning_rate=learning_rate), loss='binary_crossentropy', metrics=['accuracy'])
-    return model
+# One thread for a prediction: the requests are what runs side by side, a page is a handful of rows
+_price_element = lgb.Booster(model_file=os.path.join(MODEL_DIR, 'price_element.txt'))
+_listing_page = lgb.Booster(model_file=os.path.join(MODEL_DIR, 'listing_page.txt'))
+with open(os.path.join(MODEL_DIR, 'info.json')) as f:
+    INFO = json.load(f)
+LISTING_THRESHOLD = float(os.getenv('LISTING_THRESHOLD') or INFO['listing_threshold'])
+
+
+def find_price_element(size_pos, browser_width=None):
+    """{'xpath', 'text', 'clean_price', 'currency', 'score', 'idx', 'isListingPage', 'listingScore', 'candidates'}
+
+    xpath, text and idx are None when there is no answer: nothing on the page could be a price, or it is a listing page.
+    idx is the place of the element in size_pos. text is the price as the page shows it, also when the page builds it
+    out of several elements, so prefer it to reading the text at the xpath."""
+    candidates = get_filtered_elements(size_pos)
+    answer = {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'idx': None, 'isListingPage': False, 'listingScore': 0.0,
+              'candidates': len(candidates)}
+    if not candidates:
+        return answer
+
+    rows = element_features(candidates, browser_width)
+    scores = _price_element.predict(np.array(rows, dtype=float), num_threads=1).tolist()
+    best = max(range(len(scores)), key=scores.__getitem__)
+    # How far the best is ahead of the rest of its page, 1.0 when it is the only one that counts
+    top = scores[best]
+    answer['score'] = round(1.0 / sum(math.exp(min(s - top, 0.0)) for s in scores), 4)
+
+    listing = float(_listing_page.predict(np.array([page_features(candidates, rows, scores)], dtype=float), num_threads=1)[0])
+    answer['listingScore'] = round(listing, 4)
+    if listing >= LISTING_THRESHOLD:
+        answer['isListingPage'] = True
+        return answer
+
+    element = candidates[best]
+    answer.update({'xpath': element.get('xpath'), 'text': element.get('text'), 'idx': element['original_idx']})
+    answer.update(clean_price(element.get('text')))
+    return answer
+
+
+def _load_price_function():
+    """extract_price_from_filtered_text() of the restock processor of changedetection.io, so that a price is read
+    here exactly as it is there and its fixes come with the package. Only that one file is loaded: the package is
+    installed without what the rest of it needs."""
+    import importlib.util
+    try:
+        package = importlib.util.find_spec('changedetectionio')
+        path = os.path.join(os.path.dirname(package.origin), 'processors', 'restock_diff', 'filtered_price.py')
+        spec = importlib.util.spec_from_file_location('cdio_filtered_price', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.extract_price_from_filtered_text
+    except Exception:
+        return None
+
+
+_extract_price = _load_price_function()
+PRICE_READ_BY = 'changedetection.io' if _extract_price else 'price-parser'
+
+
+def clean_price(text):
+    """{'clean_price': 22332.12, 'currency': '$'} for "$22.332,12" """
+    if _extract_price:
+        try:
+            amount, currency = _extract_price(text or '')
+            return {'clean_price': float(amount), 'currency': currency or None}
+        except Exception:
+            pass  # No price or more than one in the text, as it sees it: the plain parser may still read it
+    try:
+        price = Price.fromstring(text or '')
+    except Exception:
+        return {'clean_price': None, 'currency': None}
+    return {'clean_price': price.amount_float, 'currency': price.currency or None}

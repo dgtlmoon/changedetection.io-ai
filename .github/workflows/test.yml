@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-train.txt
+      - run: pip install --no-deps changedetection.io
+      - run: python -m pytest -q tests
+      - name: The container answers
+        run: |
+          docker build -t price-element .
+          docker run -d --rm -p 5005:5005 --name price-element price-element
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:5005/health && break || sleep 1; done
+          curl -sf -X POST http://127.0.0.1:5005/price-element -H 'Content-Type: application/json' -d '{"size_pos": []}'
+          docker stop price-element

@@ -1,9 +1,6 @@
-#h5py==3.6.0
+# What the service needs. Training needs requirements-train.txt on top of it.
 fastapi
-h5py==3.10.0
-inotify
-keras
-loguru
+lightgbm
+numpy
 price-parser
-tensorflow==2.17.0
 uvicorn

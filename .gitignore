@@ -1,4 +1,5 @@
 __pycache__
 venv
 .idea
-private-training
+private-training*
+.pytest_cache

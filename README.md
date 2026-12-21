@@ -53,6 +53,10 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
   "score": 0.93,
   "confidence": 0.977,
   "lowConfidence": false,
+  "was_price": 1899.0,
+  "was_text": "$1,899.00",
+  "was_xpath": "//*[@id=\"old-price\"]",
+  "discount_percent": 13.2,
   "idx": 273,
   "isListingPage": false,
   "listingScore": 0.002,
@@ -68,6 +72,8 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 | `score` | 0 to 1, how far this element is ahead of the other candidates of the page |
 | `confidence` | 0 to 1, how often the first pick was the price at this score, measured on sites the models had not seen |
 | `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`, and always when the pick has no currency next to it or is far down the page (`LOW_CONFIDENCE_FURTHER_DOWN_THAN`, 1100px): there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
+| `was_price`, `was_text`, `was_xpath` | The price it was: a higher price with a line through it next to the answer. `null` when there is none. `clean_price` stays the price to pay now |
+| `discount_percent` | How much lower the price is than the price it was |
 | `idx` | Its place in `size_pos` |
 | `isListingPage` | The page shows many products. There is no price then: `xpath`, `text` and `idx` are `null` |
 | `listingScore` | 0 to 1, what `isListingPage` is decided on |
@@ -131,6 +137,10 @@ without, and on sold out pages a price that the page no longer shows. This model
 through a price, by a tag, by a style or by a bar drawn over it, marks it as the price it was, and a struck price
 is never the answer. In 2,022 pages 14 showed Firecrawl's price only with a line through it; on 12 of those this
 model answered with the price that was not struck.
+
+The struck price is not thrown away: it comes back as `was_price` with `discount_percent`, which is what somebody
+who waits for an offer wants to know. Of 2,225 product pages 472 had one; where Firecrawl gave an original price too,
+it was the same on 107 of 112.
 
 These are small numbers from pages that were picked because the two disagreed, not a benchmark: on most pages the
 two agree, and Firecrawl reads far more off a page than a price.

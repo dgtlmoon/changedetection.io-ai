@@ -97,6 +97,7 @@ def test_nothing_that_could_be_a_price():
     answer = post([{'xpath': '//p', 'top': 300, 'left': 10, 'width': 400, 'height': 20, 'textLength': 11, 'hasDigit': False}]).json()
 
     assert answer == {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'confidence': 0.0, 'lowConfidence': False,
+                      'was_price': None, 'was_text': None, 'was_xpath': None, 'discount_percent': None,
                       'idx': None, 'isListingPage': False, 'listingScore': 0.0, 'candidates': 0}
 
 
@@ -183,3 +184,21 @@ def test_a_price_far_down_the_page_is_never_a_sure_answer():
 
     assert answer['text'] == '$103.99' and answer['lowConfidence'] is True
     assert post([element('//*[@id="price"]', '$103.99', 400, 700, 24)]).json()['lowConfidence'] is False, 'The same price where a price is'
+
+
+def test_the_price_it_was_comes_with_the_answer():
+    """On offer: the old price with a line through it next to the price. That is what a watcher of prices waits for."""
+    page = [e for e in product_page() if e['xpath'] != '//*[@id="was"]'] + [element('//*[@id="old"]', '$1,899.00', 368, 940, 14, strike=True)]
+    answer = post(page).json()
+
+    assert answer['text'] == '$1,649.00'
+    assert (answer['was_price'], answer['was_text'], answer['was_xpath']) == (1899.0, '$1,899.00', '//*[@id="old"]')
+    assert answer['discount_percent'] == 13.2
+
+
+def test_no_price_it_was_without_a_struck_price_next_to_it():
+    assert post(product_page()).json()['was_price'] is None, 'A second price that is not struck is not the price it was'
+    far = product_page() + [element('//*[@id="old"]', '$1,899.00', 1200, 200, 14, strike=True)]
+    assert post(far).json()['was_price'] is None, 'A struck price far away belongs to another product'
+    lower = product_page() + [element('//*[@id="old"]', '$99.00', 368, 940, 14, strike=True)]
+    assert post(lower).json()['was_price'] is None, 'A struck price that is lower is not what it cost before'

@@ -35,6 +35,7 @@ def find_price_element(size_pos, browser_width=None):
     out of several elements, so prefer it to reading the text at the xpath."""
     candidates = get_filtered_elements(size_pos)
     answer = {'xpath': None, 'text': None, 'clean_price': None, 'currency': None, 'score': 0.0, 'confidence': 0.0, 'lowConfidence': False, 'idx': None,
+              'was_price': None, 'was_text': None, 'was_xpath': None, 'discount_percent': None,
               'isListingPage': False, 'listingScore': 0.0, 'candidates': len(candidates)}
     if not candidates:
         return answer
@@ -59,7 +60,38 @@ def find_price_element(size_pos, browser_width=None):
     answer['lowConfidence'] = (answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element)
                                or element.get('top', 0) > LOW_CONFIDENCE_FURTHER_DOWN_THAN)
     answer.update(clean_price(element.get('text')))
+    answer.update(price_it_was(element, answer['clean_price'], candidates))
     return answer
+
+
+# The price with a line through it that belongs to the answer is close to it: next to it or right above or below
+WAS_PRICE_WITHIN_PX = 250
+
+
+def price_it_was(element, price, candidates):
+    """{'was_price': 1899.0, 'was_text': '$1,899.00', 'was_xpath': ..., 'discount_percent': 13.2} when a higher price
+    with a line through it is next to the answer: the product is on offer. All None when there is none."""
+    none = {'was_price': None, 'was_text': None, 'was_xpath': None, 'discount_percent': None}
+    if not price:
+        return none
+    centre = lambda e: (e.get('left', 0) + e.get('width', 0) / 2, e.get('top', 0) + e.get('height', 0) / 2)
+    x, y = centre(element)
+    nearest = None
+    for candidate in candidates:
+        if not candidate.get('strike') or candidate is element:
+            continue
+        cx, cy = centre(candidate)
+        distance = abs(cx - x) + abs(cy - y)
+        if distance > WAS_PRICE_WITHIN_PX or (nearest and distance >= nearest[0]):
+            continue
+        was = clean_price(candidate.get('text'))['clean_price']
+        # The price it was is higher, and not absurdly so: that would be another number
+        if was and price < was <= price * 20:
+            nearest = (distance, candidate, was)
+    if not nearest:
+        return none
+    _, candidate, was = nearest
+    return {'was_price': was, 'was_text': candidate.get('text'), 'was_xpath': candidate.get('xpath'), 'discount_percent': round(100 * (was - price) / was, 1)}
 
 
 def _load_price_function():

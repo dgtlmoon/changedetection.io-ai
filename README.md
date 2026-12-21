@@ -46,6 +46,8 @@ reads far more off a page than a price.
 
 ## Use it
 
+<img src="docs/how-it-fits-together.svg" alt="changedetection.io has a small plugin in it that sends the numbers of a product page over your own network to the price finder container, which replies with the price" width="880" />
+
 It is two parts: a plugin for changedetection.io (`pip install changedetection.io-price-finder-ml`) and a small
 container that the plugin asks. Setting it up takes two commands and one setting, see the
 **[deep dive](README-deepdive.md#set-it-up)**.

@@ -18,7 +18,7 @@ setup(
     # changedetection.io itself is not listed, this is installed into it. requests and loguru come with it
     install_requires=[],
     entry_points={'changedetectionio': ['price_finder_ml = changedetectionio_price_finder_ml.plugin']},
-    python_requires='>=3.10',
+    python_requires='>=3.11',
     keywords='changedetection, price monitoring, price tracking, restock alerts, product price, discount, machine learning, web scraping',
     classifiers=[
         'Development Status :: 4 - Beta',

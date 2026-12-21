@@ -5,8 +5,7 @@ from app.helpers import get_filtered_elements
 
 
 def element(**changes):
-    e = {'text': '$39.99', 'textWidth': 60, 'textHeight': 28, 'textLength': 6, 'hasDigit': True, 'pcNumerical': 67, 'top': 300, 'left': 600,
-         't_r': 15, 't_g': 17, 't_b': 17}
+    e = {'text': '$39.99', 'textWidth': 60, 'textHeight': 28, 'textLength': 6, 'hasDigit': True, 'pcNumerical': 67, 'top': 300, 'left': 600}
     e.update(changes)
     return e
 

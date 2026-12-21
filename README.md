@@ -10,7 +10,7 @@ Licence: Used under the same dual-licencing as changedetection ( [Apache2.0](COM
 
 **Problem solved**: a product page has no semantic data (LD-JSON product data etc) and you want the price of the product.
 
-The price is the number that stands out on its page: its text size, where it is, its colour, whether a currency is
+The price is the number that stands out on its page: its text size, where it is, whether a currency is
 next to it, whether a line is drawn through it, and whether there are thirty more like it (then it is a listing page,
 not the page of one product). changedetection.io scrapes that about every element of a page in the browser. This
 service is sent that list and answers which element is the price.
@@ -75,7 +75,7 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 
 When nothing on the page could be a price, `xpath` is `null` and `isListingPage` is `false`.
 
-It needs the element data of changedetection.io with the text features (`text`, `textWidth`, `t_r`, `isPriceGroup`,
+It needs the element data of changedetection.io with the text features (`text`, `textWidth`, `fontSize`, `isPriceGroup`,
 `strike` and the others), see [changedetection.io#5048](https://github.com/dgtlmoon/changedetection.io/pull/5048).
 
 ## How well it does

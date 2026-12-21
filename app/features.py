@@ -9,7 +9,6 @@ ELEMENT_FEATURES = [
     'top', 'centre_x', 'higher_up',
     'text_length', 'pc_numerical', 'has_currency', 'is_price_group', 'width', 'height', 'text_width',
     'candidates', 'same_text', 'digits', 'same_font_with_currency',
-    'luma', 'chroma', 'red', 'green', 'blue', 'colour_differs',
     'strike', 'letters', 'odd_characters', 'is_zero', 'price_shape',
     'same_place_in_a_repeat', 'same_place_with_currency',
 ]
@@ -91,8 +90,6 @@ def element_features(candidates, browser_width=1280):
     biggest = max(max(fonts), 1.0)
     median = max(_median(fonts), 1.0)
     texts = Counter(c.get('text') for c in candidates)
-    colours = [(c.get('t_r', 0), c.get('t_g', 0), c.get('t_b', 0)) for c in candidates]
-    usual_colour = Counter(colours).most_common(1)[0][0]
     currency_fonts = Counter(f for f, c in zip(fonts, candidates) if has_currency(c))
     places = [place_in_a_repeat(c) for c in candidates]
     place_count = Counter(places)
@@ -100,7 +97,6 @@ def element_features(candidates, browser_width=1280):
 
     rows = []
     for i, c in enumerate(candidates):
-        r, g, b = colours[i]
         text = c.get('text') or ''
         rows.append([
             fonts[i], fonts[i] / biggest, sum(f > fonts[i] for f in fonts), fonts[i] / median,
@@ -108,7 +104,6 @@ def element_features(candidates, browser_width=1280):
             c.get('textLength', len(text)), c.get('pcNumerical', 0), int(has_currency(c)), int(bool(c.get('isPriceGroup'))),
             c.get('width', 0), c.get('height', 0), c.get('textWidth', 0),
             len(candidates), texts[c.get('text')], sum(ch.isdigit() for ch in text), currency_fonts[fonts[i]],
-            0.299 * r + 0.587 * g + 0.114 * b, max(r, g, b) - min(r, g, b), r, g, b, int(colours[i] != usual_colour),
             int(bool(c.get('strike'))), sum(ch.isalpha() for ch in text), len(_ODD.findall(text)),
             int(not any(ch in '123456789' for ch in text)), int(bool(_PRICE_SHAPE.match(text.strip()))),
             place_count[places[i]], place_currency[places[i]],

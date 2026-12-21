@@ -8,7 +8,7 @@ def get_filtered_elements(data):
     for idx, element in enumerate(data):
         if not isinstance(element, dict):
             continue
-        if not all(key in element for key in ['textWidth', 'textHeight', 't_r']):
+        if not all(key in element for key in ['textWidth', 'textHeight']):
             # No text features: far down the page, hidden, or text without a digit
             continue
         if not element.get('hasDigit') or not element.get('text'):

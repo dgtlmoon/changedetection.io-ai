@@ -13,8 +13,7 @@ client = TestClient(app)
 def element(xpath, text, top, left, font, currency=True, **more):
     e = {'xpath': xpath, 'text': text, 'top': top, 'left': left, 'width': int(len(text) * font * 0.6), 'height': int(font * 1.2),
          'fontSize': f'{font}px', 'textLength': len(text), 'hasDigit': True, 'hasDigitCurrency': currency,
-         'pcNumerical': round(100 * sum(c.isdigit() for c in text) / len(text)), 'textWidth': int(len(text) * font * 0.6), 'textHeight': font,
-         't_r': 15, 't_g': 17, 't_b': 17}
+         'pcNumerical': round(100 * sum(c.isdigit() for c in text) / len(text)), 'textWidth': int(len(text) * font * 0.6), 'textHeight': font}
     e.update(more)
     return e
 
@@ -26,7 +25,7 @@ def product_page():
         element('//*[@id="rating"]', '4.5', 300, 760, 13, currency=False),
         element('//*[@id="reviews"]', '(128)', 300, 800, 13, currency=False),
         element('//*[@id="price"]', '$1,649.00', 360, 760, 32),
-        element('//*[@id="was"]', '$1,899.00', 368, 940, 14, t_r=110, t_g=110, t_b=110),
+        element('//*[@id="was"]', '$1,899.00', 368, 940, 14),
         element('//*[@id="sku"]', '10004500123', 470, 760, 12, currency=False),
         element('//*[@id="delivery"]', '$9.95', 520, 760, 13),
         element('//*[@id="related-1"]', '$24.99', 1350, 60, 15),

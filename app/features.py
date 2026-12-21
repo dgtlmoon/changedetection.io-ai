@@ -44,6 +44,11 @@ def has_currency(element):
     return bool(_WITH_CURRENCY.search(element.get('text') or ''))
 
 
+def says_more_than_one_amount(element):
+    """ "$123.00 – $615.00", "Gifts £30 to £59.99": a range or an offer, not the one price of a product"""
+    return len(_WITH_CURRENCY.findall(element.get('text') or '')) > 1
+
+
 def could_be_a_price(element):
     """A currency next to an amount, or nothing but a number. "OIL124", "0884 22 40 60", "2250 Reviews", "(128)", "-20%"
     and "9XL" are numbers on a product page too, and none of them is its price."""

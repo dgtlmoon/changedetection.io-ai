@@ -71,7 +71,7 @@ curl -s -X POST http://localhost:5005/price-element -H 'Content-Encoding: deflat
 | `clean_price`, `currency` | The same as a number, read by the function the restock processor of changedetection.io uses |
 | `score` | 0 to 1, how far this element is ahead of the other candidates of the page |
 | `confidence` | 0 to 1, how often the first pick was the price at this score, measured on sites the models had not seen |
-| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`, and always when the pick has no currency next to it or is far down the page (`LOW_CONFIDENCE_FURTHER_DOWN_THAN`, 1100px): there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
+| `lowConfidence` | `true` when the score is below `LOW_CONFIDENCE_BELOW`, and always when the pick has no currency next to it, says two amounts (a range) or is far down the page (`LOW_CONFIDENCE_FURTHER_DOWN_THAN`, 1100px): there is an answer, but about one in six of these is not the price. Check it another way, or do not use it |
 | `was_price`, `was_text`, `was_xpath` | The price it was: a higher price with a line through it next to the answer. `null` when there is none. `clean_price` stays the price to pay now |
 | `discount_percent` | How much lower the price is than the price it was |
 | `idx` | Its place in `size_pos` |

@@ -202,3 +202,9 @@ def test_no_price_it_was_without_a_struck_price_next_to_it():
     assert post(far).json()['was_price'] is None, 'A struck price far away belongs to another product'
     lower = product_page() + [element('//*[@id="old"]', '$99.00', 368, 940, 14, strike=True)]
     assert post(lower).json()['was_price'] is None, 'A struck price that is lower is not what it cost before'
+
+
+def test_a_range_of_prices_is_never_a_sure_answer():
+    answer = post([element('//*[@id="range"]', '$123.00 – $615.00', 444, 700, 24)]).json()
+
+    assert answer['text'] == '$123.00 – $615.00' and answer['lowConfidence'] is True

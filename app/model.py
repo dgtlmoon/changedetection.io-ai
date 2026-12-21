@@ -10,7 +10,7 @@ import lightgbm as lgb
 import numpy as np
 from price_parser import Price
 
-from app.features import confidence_at, element_features, has_currency, how_far_ahead, page_features
+from app.features import confidence_at, element_features, has_currency, how_far_ahead, page_features, says_more_than_one_amount
 from app.helpers import get_filtered_elements
 
 MODEL_DIR = os.getenv('MODEL_DIR') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'models')
@@ -57,7 +57,7 @@ def find_price_element(size_pos, browser_width=None):
     # A number with no currency next to it can be the price, and it can be anything else: never a sure answer
     # Nor is a price far down the page: there it is as often the price of another product, on a page that does not
     # show a price of its own (sold out). 98% of the picks in the first 700px were the price, 84% of those below 1100px.
-    answer['lowConfidence'] = (answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element)
+    answer['lowConfidence'] = (answer['score'] < LOW_CONFIDENCE_BELOW or not has_currency(element) or says_more_than_one_amount(element)
                                or element.get('top', 0) > LOW_CONFIDENCE_FURTHER_DOWN_THAN)
     answer.update(clean_price(element.get('text')))
     answer.update(price_it_was(element, answer['clean_price'], candidates))
